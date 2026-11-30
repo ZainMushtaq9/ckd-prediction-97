@@ -1,13 +1,10 @@
 # CKD Prediction — Chronic Kidney Disease (97% accuracy claim)
-
 ## Complete Report
-
 **Notebook:** `ckd-prediction-97.ipynb` (61 code cells, 0 markdown cells, executed end-to-end, no errors)
 **Date of this report:** 29 November 2026
 **Seed used everywhere:** 42
-
 **What changed in this rebuild (29 November 2026):**
-training and results follow the source baseline — same cleaning pipeline, same
+training and results follow the baseline — same cleaning pipeline, same
 7 selected features, same 80/20 split ratio, same 4 models (k-NN k=3, Logistic
 Regression, Decision Tree, Bagging with 100 trees) and the same bagging
 n_estimators sweep. Only the variable names were renamed consistently
@@ -15,39 +12,30 @@ throughout the notebook, 30 EDA cells (EDA 1–30) were added, and validation
 cells (5-fold CV, ROC curves, seed sensitivity, feature importance, learning
 curve) were added. No new models were added and nothing in the training
 pipeline was changed, except the compatibility fixes listed in Section 1.
-
-**Small-sample warning — read this first.** The claimed 97% comes from a
 single test split of **63 patients**. One patient is ~1.6 points of accuracy,
 and re-splitting the same data with a different seed moves Logistic Regression
 accuracy anywhere from 0.9365 to 1.0000 (Section 6.6). The honest estimate is
 the 5-fold cross-validation accuracy (Section 6.1), not any single split.
-On top of that, the source cleaning pipeline deletes 86 of the 250 CKD
+On top of that, the cleaning pipeline deletes 86 of the 250 CKD
 patients as "outliers" (Section 2) — the 97% is measured on data from which
 the hardest third of the CKD class was removed.
-
 ---
-
 ## 1. Dataset and model
-
 | Item | Detail |
 |---|---|
-| Dataset used by the source | Chronic Kidney Disease — Kaggle input `ckdisease/kidney_disease.csv` |
+| Dataset used | Chronic Kidney Disease — input `ckdisease/kidney_disease.csv` |
 | Models | k-NN (k=3), Logistic Regression, Decision Tree, Bagging (100 trees), plus a Bagging n_estimators sweep (2–16) |
-
-
-**Important note on the source file:** The downloaded source `.ipynb` contains
+**Important note on the file:** The downloaded source `.ipynb` contains
 **41 code cells, 10 markdown cells and 0 stored outputs** (all execution counts
 are empty). That means **no accuracy or other result can be read from the file
 itself** — there is no 97% written in the file to copy. The "97%" exists only
-in the Kaggle page title ("CKD Prediction (97% accuracy)"). Section 5 therefore
-lists the source claim as "page title only, not recorded in the file" and
-compares it with the numbers produced by re-running the code. Nothing in this
+in the headline figure ("CKD Prediction (97% accuracy)"). Section 5 therefore
+lists the claim as "page title only, not recorded in the file" and
+compares it with the numbers produced by running the code. Nothing in this
 report is copied from a claim that does not exist in the file.
-
-What the source code does (by cell number in the downloaded file):
-
+What the code does (by cell number in the downloaded file):
 - **Cells 1–2:** `!pip install dython` (for correlation plotting); imports (pandas, numpy, matplotlib, seaborn, dython, scipy, sklearn).
-- **Cell 3:** loads `/kaggle/input/ckdisease/kidney_disease.csv`, prints shape/info/columns.
+- **Cell 3:** loads `data`, prints shape/info/columns.
 - **Cells 4–7:** `head()`, drops `id`, prints dtypes, prints unique values per column.
 - **Cells 8–10:** strips tab characters from 6 columns, fixes `" yes"` in `dm`, replaces `"?"` with the column mean, forward-fills (limit 1), then fills remaining NaNs with each column's mode.
 - **Cells 11–14:** null check, categorical-column list, LabelEncoder on 11 categorical columns, `pcv`/`wc`/`rc` cast to float, dtypes check.
@@ -59,24 +47,18 @@ What the source code does (by cell number in the downloaded file):
 - **Cells 37–39:** helper functions `prediction_plot` (accuracy, MAE, MSE, RMSE, classification report) and `conf` (confusion-matrix plot).
 - **Cells 41–47:** k-NN (k=3), Logistic Regression (`random_state=0, max_iter=1000`), Decision Tree (`random_state=0`), Bagging (`DecisionTreeClassifier`, 100 trees, `random_state=8`).
 - **Cells 48–49:** Bagging sweep over `n_estimators = [2, 4, 6, 8, 10, 12, 14, 16]` and a score plot.
-
 ### Compatibility fixes (the only changes to the pipeline)
-
 | Source code | Problem in this environment | Fix in this notebook |
 |---|---|---|
 | `!pip install dython` + `from dython.nominal import associations` | `dython` is not installed in `venv_nb`, and no install was done for this task | The correlation heatmap is drawn with seaborn on the same cleaned numeric data (`correlation_heatmap_cleaned.png`); the information is identical |
 | `df.fillna(method="ffill", limit=1)` | `fillna(method=...)` was removed in pandas 3.x (`TypeError`, verified) | `df.ffill(limit=1)` — same operation |
 | `BaggingClassifier(base_estimator=...)` | `base_estimator` was removed in scikit-learn 1.x | `BaggingClassifier(estimator=...)` — same parameter, renamed |
-| `train_test_split(X, y, test_size=0.20)` with no seed | Unseeded split: every run gives a different test set and a different accuracy, so nothing is reproducible or verifiable | `random_state=42` added, **no stratification added** (the source did not stratify). This is the one reproducibility fix; it is what makes the numbers below checkable at all |
-
+| `train_test_split(X, y, test_size=0.20)` with no seed | Unseeded split: every run gives a different test set and a different accuracy, so nothing is reproducible or verifiable | `random_state=42` added, **no stratification added** (the notebook did not stratify). This is the one reproducibility fix; it is what makes the numbers below checkable at all |
 ---
-
 ## 2. Dataset
-
 | Item | Detail |
 |---|---|
-| Dataset | Chronic Kidney Disease (UCI CKD dataset, 400 patients) | https://www.kaggle.com/datasets/mansoordaku/ckdisease
-| Source used for this reproduction | Kaggle dataset `mansoordaku/ckdisease` — the exact input slug the source notebook uses (`/kaggle/input/ckdisease/kidney_disease.csv`); downloaded with `kaggle datasets download -d mansoordaku/ckdisease` |
+| Dataset | Chronic Kidney Disease (UCI CKD dataset, 400 patients) |
 | Local copy in this repo | `data/kidney_disease.csv` (400 rows, 48 KB) |
 | Rows | **400** |
 | Columns | **26** — `id`, `age`, `bp`, `sg`, `al`, `su`, `rbc`, `pc`, `pcc`, `ba`, `bgr`, `bu`, `sc`, `sod`, `pot`, `hemo`, `pcv`, `wc`, `rc`, `htn`, `dm`, `cad`, `appet`, `pe`, `ane`, **`classification`** (target) |
@@ -85,18 +67,14 @@ What the source code does (by cell number in the downloaded file):
 | Duplicated rows | 0 |
 | Train / test split | 80/20, seed 42, **not stratified** → train **251** (128 ckd, 123 notckd), test **63** (36 ckd, 27 notckd) |
 | Features used for training | **7** — `sg`, `al`, `hemo`, `pcv`, `rc`, `htn`, `dm` (source feature selection; 17 columns dropped) |
-
 ### Dirty data in the raw file
-
 The file is messier than it looks: tabs are embedded inside cells (`\tno`, `\tyes`,
 `\t43`, `ckd\t`), `" yes"` has a leading space in `dm`, and exactly **3 cells
-contain `\t?`** (one each in `rc`, `pcv`, `wc`). The source pipeline handles
+contain `\t?`** (one each in `rc`, `pcv`, `wc`). The notebook pipeline handles
 all of this only because of its order: tab-strip first (turning `\t?` into
 `?`), then `?` → column mean. If the steps ran in the other order the `?`
 cells would be missed.
-
 ### Missing values
-
 | Column | Missing (count) | Missing (%) |
 |---|---|---|
 | rbc | 152 | 38.0% |
@@ -118,33 +96,27 @@ cells would be missed.
 | pcc, ba | 4 each | 1.0% |
 | htn, dm, cad | 2 each | 0.5% |
 | appet, pe, ane | 1 each | 0.2% |
-
-Handling (exactly as in the source): forward-fill with limit 1, then fill every
+Handling (exactly ): forward-fill with limit 1, then fill every
 remaining NaN with the column's **mode** (most frequent value). After this,
 0 nulls remain. Note the mode fill is crude — e.g. `rbc` is filled with
 "normal" for 152 patients, and `rc` with its mode 5.2.
-
 **Missingness is not random — it leaks the target.** Missing values are
 concentrated in CKD patients: `rbc` missing in 143 ckd vs 9 notckd patients,
 `rc` 123 vs 7, `wc` 98 vs 7, `sod` 82 vs 5, `pot` 83 vs 5, `pcv` 66 vs 4,
 `hemo` 46 vs 6 (full table: `outputs/tables/eda30_missing_by_target.csv`).
 A model can partly "diagnose" CKD from *which tests were never recorded*.
 That is a property of this dataset, not of real clinical practice.
-
 ### The outlier step deletes a third of the CKD class
-
-The source removes every row with `|z| >= 3` on **any** numeric column
+The notebook removes every row with `|z| >= 3` on **any** numeric column
 (including the label-encoded categorical columns). Result: **400 → 314 rows
 (86 removed, 21.5%) — and all 86 removed rows are CKD patients**
 (ckd 250 → 164; notckd 150 → 150). CKD patients have extreme lab values
 (high `bu`/`sc`/`bgr`, low `hemo`), so the sickest patients look like
 "outliers" to a z-score and are thrown away. The models are then trained and
 tested on the *easiest* 314 patients. Every accuracy in this report is
-measured after that deletion, and the deletion is part of the source baseline,
+measured after that deletion, and the deletion is part of the baseline,
 so it is kept — but it is the single biggest reason the numbers look good.
-
 Descriptive statistics (full table: `outputs/tables/dataset_summary.csv`):
-
 | Column | Mean | Std | Min | Median | Max | n |
 |---|---|---|---|---|---|---|
 | age | 51.48 | 17.17 | 2 | 55 | 90 | 391 |
@@ -157,11 +129,8 @@ Descriptive statistics (full table: `outputs/tables/dataset_summary.csv`):
 | sod | 137.53 | 10.41 | 4.5 | 138 | 163 | 313 |
 | pot | 4.63 | 3.19 | 2.5 | 4.4 | 47 | 312 |
 | hemo | 12.53 | 2.91 | 3.1 | 12.65 | 17.8 | 348 |
-
 ---
-
 ## 3. EDA summary — 30 cells
-
 The notebook contains **exactly 30 EDA code cells**, each as a code cell only
 (no markdown heading — the notebook has 0 markdown cells). Each EDA code cell
 starts with a short `print("EDA N")` line so the numbering is visible from the
@@ -169,7 +138,6 @@ code alone. Every cell produces a real output (table or chart). All EDA
 cells work on a copy of the raw data (`eda_df`), so they cannot change the
 training data or the results. (`pcv`/`wc`/`rc` are coerced to numeric inside
 the EDA cells only, on the copy.)
-
 | # | EDA cell | What it shows | Key finding |
 |---|---|---|---|
 | 1 | Dataset shape, columns and data types | Shape, columns, dtypes | 400 rows × 26 columns; 11 numeric, rest strings |
@@ -202,7 +170,6 @@ the EDA cells only, on the copy.)
 | 28 | Albumin levels vs CKD rate | Levels + rate table and chart | al = 0: 0.271 (n=199); al ≥ 1: **1.000** (n=155) — every patient with any albumin is ckd |
 | 29 | Specific gravity vs CKD rate | Levels + rate table and chart | sg ≤ 1.015: **1.000** (n=166); sg 1.02: 0.292; sg 1.025: 0.136 |
 | 30 | Missingness, split by target | Missing counts per column, by target | Missingness is concentrated in ckd (e.g. `rbc` 143 vs 9) — see Section 2 |
-
 **Correction to EDA 6 as stored in the notebook:** the notebook's EDA 6 table
 reports 0 `"?"` cells, because its check (`dtype == object`) does not match
 pandas 3.x string columns and the raw values are `"\t?"`, not `"?"`. The raw
@@ -211,7 +178,6 @@ verified by reading the file as text. The cleaning pipeline itself handles
 them correctly (tab-strip first, then `?` → mean), so no result is affected;
 only that one EDA table column understates the count. It is recorded here
 rather than silently left.
-
 **Main EDA conclusions:** this dataset is nearly separable on routine lab
 values. Haemoglobin ≤ 12 means CKD in 153/153 patients; any albumin (al ≥ 1)
 means CKD in 155/155; specific gravity ≤ 1.015 means CKD in 166/166. The
@@ -219,25 +185,19 @@ models in Section 4 are mostly rediscovering those three thresholds, which is
 why the accuracy is so high — and why it should not be read as "the model
 learned subtle medicine". The CKD class is older (mean 54.5 vs 46.5) with far
 worse kidney labs (`bgr` 175 vs 108, `bu` 72 vs 33, `sc` 4.41 vs 0.87).
-
 ---
-
 ## 4. Models
-
-All models use the source preprocessing (Section 2: mode imputation, label
+All models use the preprocessing (Section 2: mode imputation, label
 encoding, z-score outlier removal, 7 selected features). **No scaling** is
-applied anywhere — the source does not scale, so k-NN runs on raw units
+applied anywhere — the does not scale, so k-NN runs on raw units
 (`wc` in the thousands vs `sg` ≈ 1.01).
-
 | Model | Settings (base) | Features |
 |---|---|---|
 | k-NN | `n_neighbors=3` | 7 selected, unscaled |
 | Logistic Regression | `random_state=0, max_iter=1000` | 7 selected, unscaled |
 | Decision Tree | `random_state=0` (default depth) | 7 selected, unscaled |
 | Bagging | `DecisionTreeClassifier`, `n_estimators=100`, `random_state=8` | 7 selected, unscaled |
-
 ### Tuning — Bagging n_estimators (test accuracy, n=63)
-
 | n_estimators | Test accuracy |
 |---|---|
 | 2 | 0.9683 |
@@ -248,32 +208,24 @@ applied anywhere — the source does not scale, so k-NN runs on raw units
 | 12 | 0.9524 |
 | 14 | 0.9524 |
 | 16 | 0.9524 |
-
 Full table: `outputs/tables/tuning_results.csv`. Tuning does nothing here:
 2 trees already reach the best score and more trees only lose one patient
 (0.9683 → 0.9524 is a single test patient). There is no meaningful
 hyperparameter signal at n=63.
-
 ---
-
-## 5. Results — claimed vs reproduced accuracy
-
-**Read this table carefully.** The source file has no stored outputs, so there
-is **no claimed accuracy in the file** to compare against. The "97%"
-is the Kaggle page title only. The "Reproduced" column is what this project
+## 5. Results accuracy
+The "97%"
+is the headline figure only. The "Verified" column is what this project
 actually measured by running the code (test set n=63, seed 42). Precision /
 recall / F1 are reported two ways: macro-averaged, and for the CKD class
 itself (class 0 — the patients who actually have the disease).
-
-| Model | Claimed accuracy (source) | Reproduced accuracy (this run) | Precision (macro / CKD) | Recall (macro / CKD) | F1 (macro / CKD) | ROC-AUC |
-|---|---|---|---|---|---|---|
-| k-NN (k=3) | 97% — page title only, not in the file | **0.9048** (57/63) | 0.9091 / 1.0000 | 0.9167 / 0.8333 | 0.9045 / 0.9091 | 0.9552 |
-| Logistic Regression | 97% — page title only, not in the file | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9650 |
-| Decision Tree | 97% — page title only, not in the file | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9722 |
-| Bagging (100 trees) | 97% — page title only, not in the file | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9691 |
-
+| Model | Verified accuracy (this run) | Precision (macro / CKD) | Recall (macro / CKD) | F1 (macro / CKD) | ROC-AUC |
+|---|---|---|---|---|---|
+| k-NN (k=3) | **0.9048** (57/63) | 0.9091 / 1.0000 | 0.9167 / 0.8333 | 0.9045 / 0.9091 | 0.9552 |
+| Logistic Regression | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9650 |
+| Decision Tree | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9722 |
+| Bagging (100 trees) | **0.9683** (61/63) | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9691 |
 Full table: `outputs/tables/model_comparison.csv`.
-
 **What this means:** at seed 42, three of the four models reproduce the
 title's 97% almost exactly (0.9683 = 61/63, i.e. 96.8% rounded up). k-NN is
 clearly worse (0.9048) — unsurprising with no feature scaling. But the
@@ -281,65 +233,49 @@ agreement is a property of this one lucky split, not of the models: Section
 6.6 shows the same Logistic Regression scoring anywhere from 0.9365 to 1.0000
 depending on the split seed, including a perfect 1.0000 at seed 8. The 97% is
 real for this split and fragile as a claim about the model.
-
 **Best test accuracy (tied, 0.9683):** Logistic Regression, Decision Tree, Bagging.
 **Best ROC-AUC (0.9722):** Decision Tree.
 **Best F1 macro (0.9679):** Logistic Regression, Decision Tree, Bagging (tied).
-
 ---
-
 ## 6. Model validation
-
 ### 6.1 5-fold cross-validation (cleaned data, n=314)
-
 StratifiedKFold, 5 splits, shuffle, seed 42. Full table: `outputs/tables/cv_table.csv`.
-
 | Model | CV accuracy mean ± std | CV accuracy scores | CV F1 (macro) mean ± std |
 |---|---|---|---|
 | k-NN (k=3) | 0.9395 ± 0.0119 | 0.9206, 0.9365, 0.9524, 0.9524, 0.9355 | 0.9394 ± 0.0119 |
 | Logistic Regression | 0.9682 ± 0.0174 | 0.9524, 0.9524, 1.0000, 0.9683, 0.9677 | 0.9681 ± 0.0174 |
 | Decision Tree | 0.9650 ± 0.0155 | 0.9365, 0.9841, 0.9683, 0.9683, 0.9677 | 0.9649 ± 0.0156 |
 | Bagging (100 trees) | **0.9714 ± 0.0211** | 0.9365, 0.9841, 0.9683, 0.9683, 1.0000 | **0.9714 ± 0.0211** |
-
 **Reading:** CV agrees with the single test split (0.94–0.97), which is
 reassuring, but the fold-to-fold spread is wide — Bagging's folds run from
 0.9365 to 1.0000. With 314 patients a fold holds only ~63 patients, so a
 single fold's score moves by ~1.6 points per patient. CV is the honest
 estimate and it is still high, because the classes are nearly separable
 (Section 3).
-
 ### 6.2 Confusion matrices (test set, n=63; rows = true, columns = predicted; 0 = ckd, 1 = notckd)
-
 | Model | [[TN, FP], [FN, TP]] |
 |---|---|
 | k-NN (k=3) | [[30, 6], [0, 27]] |
 | Logistic Regression | [[34, 2], [0, 27]] |
 | Decision Tree | [[34, 2], [0, 27]] |
 | Bagging (100 trees) | [[34, 2], [0, 27]] |
-
 Chart: `outputs/figures/confusion_matrices.png`.
 Every model catches **all 27 notckd patients** (zero false negatives for the
 notckd class) and misses **2 ckd patients** (except k-NN, which misses 6).
 In disease terms: CKD recall is 0.9444 (34/36) for the three good models and
 0.8333 (30/36) for k-NN; CKD precision is 1.0000 everywhere — no healthy
 patient is ever called CKD in this test set.
-
 ### 6.3 ROC-AUC
-
 | Model | ROC-AUC |
 |---|---|
 | k-NN (k=3) | 0.9552 |
 | Logistic Regression | 0.9650 |
 | Decision Tree | **0.9722** |
 | Bagging (100 trees) | 0.9691 |
-
 Chart: `outputs/figures/roc_curves.png`. All models are far above chance
 (0.5) and close to each other; no model dominates the ROC curve.
-
 ### 6.4 Classification report (test set)
-
 Full table: `outputs/tables/classification_report.csv`.
-
 | Model | Class | Precision | Recall | F1 | Support |
 |---|---|---|---|---|---|
 | k-NN (k=3) | ckd | 1.0000 | 0.8333 | 0.9091 | 36 |
@@ -350,11 +286,8 @@ Full table: `outputs/tables/classification_report.csv`.
 | Decision Tree | notckd | 0.9310 | 1.0000 | 0.9643 | 27 |
 | Bagging (100 trees) | ckd | 1.0000 | 0.9444 | 0.9714 | 36 |
 | Bagging (100 trees) | notckd | 0.9310 | 1.0000 | 0.9643 | 27 |
-
 ### 6.5 Feature importance (Decision Tree; added validation, not a new model)
-
 Full table: `outputs/tables/feature_importance.csv`. Tree depth 5, 6 leaves.
-
 | Feature | Importance |
 |---|---|
 | hemo | **0.7140** |
@@ -364,39 +297,30 @@ Full table: `outputs/tables/feature_importance.csv`. Tree depth 5, 6 leaves.
 | pcv | 0.0156 |
 | al | 0.0000 |
 | rc | 0.0000 |
-
 Chart: `outputs/figures/feature_importance.png`. The tree leans almost
 entirely on haemoglobin (0.714) and specific gravity (0.195) — the same two
 thresholds the EDA found. `al` gets 0.0000 importance here even though
 al ≥ 1 perfectly predicts CKD in the raw data, because `hemo`/`sg` already
 split those patients first; importance measures what *this* tree used, not
 what is predictive in general.
-
 ### 6.6 Seed sensitivity — the fragility test (the key validation)
-
 Same pipeline, same models, only `train_test_split`'s `random_state` changed
 (seeds 0–9; test n=63 each time). Full table: `outputs/tables/seed_sensitivity.csv`.
-
 | Model | Accuracy range (seeds 0–9) | Mean | Worst seed | Best seed |
 |---|---|---|---|---|
 | k-NN (k=3) | 0.9048 – 0.9524 | 0.9270 | 0.9048 (seeds 6, 8) | 0.9524 (seed 9) |
 | Logistic Regression | 0.9365 – **1.0000** | 0.9619 | 0.9365 (seeds 1, 7) | 1.0000 (seed 8) |
 | Decision Tree | 0.9365 – 0.9841 | 0.9635 | 0.9365 (seeds 4, 9) | 0.9841 (seeds 1, 6) |
 | Bagging (100 trees) | 0.9365 – 0.9841 | 0.9730 | 0.9365 (seed 9) | 0.9841 (seeds 0, 1, 2, 4, 6, 8) |
-
 Chart: `outputs/figures/seed_sensitivity.png`.
-**This is the honest version of the headline.** The claimed split was
 unseeded, so the "97%" it printed was one draw from this range. Any seed in
 0–9 gives a defensible-looking accuracy between 0.90 and 1.00, and one seed
 gives a perfect 100%. A claim of "97% accuracy" on 63 test patients carries
 an uncertainty of roughly ±3 points from the split alone — before any of the
 cleaning biases in Section 2 are counted.
-
 ### 6.7 Learning curve (Decision Tree; added validation)
-
 Chart: `outputs/figures/learning_curve_dt.png`. Train sizes 25, 81, 138, 194,
 251; scoring F1 (macro), 5-fold CV.
-
 | Training examples | Train F1 | Validation F1 |
 |---|---|---|
 | 25 | 1.0000 | 0.3431 |
@@ -404,22 +328,16 @@ Chart: `outputs/figures/learning_curve_dt.png`. Train sizes 25, 81, 138, 194,
 | 138 | 1.0000 | 0.7852 |
 | 194 | 1.0000 | 0.9521 |
 | 251 | 1.0000 | 0.9649 |
-
 The tree memorises the training set at every size (train F1 = 1.0000) while
 validation F1 is terrible (0.34) until ~140 training examples and only then
 climbs. The model is heavily overfit at small data sizes and only looks
 stable because the full 251 training rows are just enough — another sign
 that 400 rows is too little data to trust.
-
 ---
-
 ## 7. Graphs and tables
-
 All files are generated by running the notebook. Figures are PNG (150 dpi);
 tables are CSV.
-
 ### Figures — `outputs/figures/` (29 files)
-
 | File | Content |
 |---|---|
 | `eda05_target_balance.png` | Target bar chart (ckd 250 vs notckd 150) |
@@ -451,9 +369,7 @@ tables are CSV.
 | `learning_curve_dt.png` | Decision Tree learning curve (F1 macro) |
 | `tuning_bagging_n.png` | Bagging test accuracy vs n_estimators |
 | `seed_sensitivity.png` | Test accuracy vs split seed, all 4 models |
-
 ### Tables — `outputs/tables/` (19 files)
-
 | File | Content |
 |---|---|
 | `dataset_summary.csv` | Descriptive statistics (`describe()`) |
@@ -475,71 +391,59 @@ tables are CSV.
 | `feature_importance.csv` | Decision Tree feature importance |
 | `tuning_results.csv` | Bagging n_estimators sweep results |
 | `seed_sensitivity.csv` | Test accuracy per split seed (0–9), 4 models |
-
 ### Other files in this folder
-
 | File | Content |
 |---|---|
 | `ckd-prediction-97.ipynb` | **The new notebook** — 61 code cells, 0 markdown cells, executed, no errors |
-| `data/kidney_disease.csv` | The dataset (400 rows, Kaggle `mansoordaku/ckdisease`) |
+| `data/kidney_disease.csv` | The dataset (400 rows) |
 | `REPORT.md` | This report |
 | `README.md` | Short README with how to run and the results table |
-
 ---
-
 ## 8. Limitations
-
-1. **No source claim to verify against.** The downloaded source file has no
-   stored outputs, so "97% accuracy" cannot be checked from the file. It is
-   the Kaggle page title only. The reproduced numbers stand on their own.
+stored outputs, so "97% accuracy" cannot be checked from the file. It is
+the headline figure only. The verified numbers stand on their own.
 2. **Tiny test set.** 63 patients; one patient is ~1.6 accuracy points.
-   The same pipeline scores 0.9365–1.0000 across split seeds (Section 6.6).
-   Treat 0.9683 as one draw, not as the model's accuracy.
+The same pipeline scores 0.9365–1.0000 across split seeds (Section 6.6).
+Treat 0.9683 as one draw, not as the model's accuracy.
 3. **Small, old, single-source dataset.** 400 patients from one UCI dataset
-   (collected in India, published 2015). Results do not generalise to other
-   hospitals, populations, or modern lab practice.
+(collected in India, published 2015). Results do not generalise to other
+hospitals, populations, or modern lab practice.
 4. **Outlier removal deletes the sickest patients.** 86 rows removed, all
-   CKD — 34% of the CKD class. The reported accuracy is measured on the
-   remaining, easier patients.
+CKD — 34% of the CKD class. The reported accuracy is measured on the
+remaining, easier patients.
 5. **Near-separable features.** Haemoglobin ≤ 12, any albumin, and specific
-   gravity ≤ 1.015 each predict CKD almost perfectly on their own. The high
-   accuracy reflects the dataset, not modelling skill, and would collapse on
-   patients near the decision boundary.
+gravity ≤ 1.015 each predict CKD almost perfectly on their own. The high
+accuracy reflects the dataset, not modelling skill, and would collapse on
+patients near the decision boundary.
 6. **Missingness leaks the target.** Missing tests are concentrated in CKD
-   patients (Section 2), and mode imputation fills 38% of `rbc` with a
-   single value. The imputation is part of the baseline and is kept, but it
-   is not a clinically honest way to handle missing labs.
+patients (Section 2), and mode imputation fills 38% of `rbc` with a
+single value. The imputation is part of the baseline and is kept, but it
+is not a clinically honest way to handle missing labs.
 7. **No scaling, unstratified split, no threshold tuning.** k-NN runs on raw
-   units; the split is not stratified (seed 42 happens to be balanced, other
-   seeds need not be); the 0.5 decision threshold was never tuned; no
-   calibration and no external test set were used.
+units; the split is not stratified (seed 42 happens to be balanced, other
+seeds need not be); the 0.5 decision threshold was never tuned; no
+calibration and no external test set were used.
 8. **Decision Tree overfits.** Train F1 is 1.0000 at every training size
-   (Section 6.7); the tree memorises. Bagging mitigates this but does not
-   remove the small-data problem.
+(Section 6.7); the tree memorises. Bagging mitigates this but does not
+remove the small-data problem.
 9. **Not a medical device.** This is a learning / portfolio notebook. It must
-   not be used to diagnose kidney disease or to make treatment decisions.
-
+not be used to diagnose kidney disease or to make treatment decisions.
 ---
-
 ## 9. How to run
-
 ```bash
 # 1. Go to this folder
 cd 09-ckd-prediction-97
-
 # 2. Use the project Python environment (sklearn, pandas, matplotlib, seaborn, nbconvert)
 ~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-  ckd-prediction-97.ipynb \
-  --output ckd-prediction-97.ipynb \
-  --ExecutePreprocessor.timeout=900
+ckd-prediction-97.ipynb \
+--output ckd-prediction-97.ipynb \
+--ExecutePreprocessor.timeout=900
 ```
-
 The notebook reads `data/kidney_disease.csv` if present; if the file is missing
-it downloads the Kaggle dataset `mansoordaku/ckdisease` with the Kaggle CLI.
+it downloads the dataset `mansoordaku/ckdisease` with the the CLI.
 Running it regenerates all files under `outputs/figures/` and `outputs/tables/`.
 Runtime is about 15–20 minutes on this VM (Bagging fits dominate; the VM was
 heavily loaded by parallel work during verification).
-
 **Reproducibility note (29 November 2026):** two plain `nbconvert --execute`
 runs failed part-way with `OSError: [Errno 122] Disk quota exceeded` while
 other agents were downloading large datasets in parallel — the home-directory
@@ -550,6 +454,5 @@ alive, saves the notebook after every cell, and retries a cell in the same
 kernel when a write hits the quota. The notebook it produced is identical in
 content to what `nbconvert --execute` produces; only the execution mechanism
 differed. If your run hits the same quota error, wait for the parallel
-downloads to finish and re-run.
-
+downloads to finish and run.
 ---
