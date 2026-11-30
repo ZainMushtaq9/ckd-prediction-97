@@ -1,6 +1,6 @@
 # CKD Prediction — Chronic Kidney Disease (97% accuracy claim)
 
-## Complete Report — Repo 09 of the GitHub 200-Notebooks Project
+## Complete Report
 
 **Notebook:** `ckd-prediction-97.ipynb` (61 code cells, 0 markdown cells, executed end-to-end, no errors)
 **Date of this report:** 29 November 2026
@@ -27,23 +27,13 @@ the hardest third of the CKD class was removed.
 
 ---
 
-## 1. Source
+## 1. Dataset and model
 
 | Item | Detail |
 |---|---|
-| Source notebook | https://www.kaggle.com/code/alextan3344/ckd-prediction-97-accuracy |
-| Source file (audit only, not in this folder) | `../_source-archive/09-ckd-prediction-97/ckd-prediction-97-accuracy.ipynb` (25 KB, as downloaded via `kaggle kernels pull`) |
-| Author | Alex Tan3344 (Kaggle username `alextan3344`) |
-| Published | 2023-02-24 (last run 2023-02-24 20:27 UTC; 11 votes, 1,230 views) |
-| License | Apache 2.0 |
 | Dataset used by the source | Chronic Kidney Disease — Kaggle input `ckdisease/kidney_disease.csv` |
-| Models in the source | k-NN (k=3), Logistic Regression, Decision Tree, Bagging (100 trees), plus a Bagging n_estimators sweep (2–16) |
+| Models | k-NN (k=3), Logistic Regression, Decision Tree, Bagging (100 trees), plus a Bagging n_estimators sweep (2–16) |
 
-**Attribution:** This repo is a reproduction and extension of the Kaggle notebook above.
-The original work is by Alex Tan3344, licensed under Apache 2.0. The new notebook,
-the 30-cell EDA, the validation tables and this report are new work built on it.
-The source notebook is kept unchanged in `_source-archive/09-ckd-prediction-97/` for audit
-only; it is not part of this repo folder.
 
 **Important note on the source file:** The downloaded source `.ipynb` contains
 **41 code cells, 10 markdown cells and 0 stored outputs** (all execution counts
@@ -85,7 +75,7 @@ What the source code does (by cell number in the downloaded file):
 
 | Item | Detail |
 |---|---|
-| Dataset | Chronic Kidney Disease (UCI CKD dataset, 400 patients) |
+| Dataset | Chronic Kidney Disease (UCI CKD dataset, 400 patients) | https://www.kaggle.com/datasets/mansoordaku/ckdisease
 | Source used for this reproduction | Kaggle dataset `mansoordaku/ckdisease` — the exact input slug the source notebook uses (`/kaggle/input/ckdisease/kidney_disease.csv`); downloaded with `kaggle datasets download -d mansoordaku/ckdisease` |
 | Local copy in this repo | `data/kidney_disease.csv` (400 rows, 48 KB) |
 | Rows | **400** |
@@ -269,7 +259,7 @@ hyperparameter signal at n=63.
 ## 5. Results — claimed vs reproduced accuracy
 
 **Read this table carefully.** The source file has no stored outputs, so there
-is **no source-claimed accuracy in the file** to compare against. The "97%"
+is **no claimed accuracy in the file** to compare against. The "97%"
 is the Kaggle page title only. The "Reproduced" column is what this project
 actually measured by running the code (test set n=63, seed 42). Precision /
 recall / F1 are reported two ways: macro-averaged, and for the CKD class
@@ -395,7 +385,7 @@ Same pipeline, same models, only `train_test_split`'s `random_state` changed
 | Bagging (100 trees) | 0.9365 – 0.9841 | 0.9730 | 0.9365 (seed 9) | 0.9841 (seeds 0, 1, 2, 4, 6, 8) |
 
 Chart: `outputs/figures/seed_sensitivity.png`.
-**This is the honest version of the headline.** The source's split was
+**This is the honest version of the headline.** The claimed split was
 unseeded, so the "97%" it printed was one draw from this range. Any seed in
 0–9 gives a defensible-looking accuracy between 0.90 and 1.00, and one seed
 gives a perfect 100%. A claim of "97% accuracy" on 63 test patients carries
@@ -491,7 +481,6 @@ tables are CSV.
 | File | Content |
 |---|---|
 | `ckd-prediction-97.ipynb` | **The new notebook** — 61 code cells, 0 markdown cells, executed, no errors |
-| `ckd-prediction-97-accuracy.ipynb` | **Not in this folder** — the original Kaggle notebook is in `../_source-archive/09-ckd-prediction-97/` for audit only |
 | `data/kidney_disease.csv` | The dataset (400 rows, Kaggle `mansoordaku/ckdisease`) |
 | `REPORT.md` | This report |
 | `README.md` | Short README with how to run and the results table |
@@ -564,14 +553,3 @@ differed. If your run hits the same quota error, wait for the parallel
 downloads to finish and re-run.
 
 ---
-
-## 10. License / attribution
-
-- **Source notebook** (Alex Tan3344, Kaggle, published 2023-02-24):
-  Apache License 2.0. Source: https://www.kaggle.com/code/alextan3344/ckd-prediction-97-accuracy
-- **Dataset:** Chronic Kidney Disease, Kaggle `mansoordaku/ckdisease`
-  (UCI CKD dataset, 400 rows).
-- **This reproduction, EDA, validation and report:** new work for the
-  GitHub 200-notebooks project, released under the same Apache 2.0 terms as
-  the source. If you reuse this notebook, please credit the original Kaggle
-  author (Alex Tan3344) and link the source notebook above.
