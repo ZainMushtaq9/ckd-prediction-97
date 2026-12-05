@@ -1,50 +1,48 @@
-# CKD Prediction — Chronic Kidney Disease (97% accuracy claim)
-An ML notebook, with a full 30-cell EDA,
-model training and honest validation of the 97% claim on a tiny test set.
-Training and results follow the baseline (same cleaning pipeline, same
-7 selected features, same 80/20 split, same 4 models and bagging sweep). Only
-the variable names were renamed consistently throughout the notebook, 30 EDA
-cells (EDA 1–30) were added, and validation cells (CV, ROC, seed sensitivity,
-feature importance, learning curve) were added. No new models were added and
-nothing in the training pipeline was changed, except three compatibility fixes
-(seaborn heatmap instead of uninstalled `dython`; `ffill()` instead of the
-removed `fillna(method=...)`; `estimator=` instead of the removed
-split so the numbers are reproducible at all.
-- **Notebook:** `ckd-prediction-97.ipynb` (61 code cells, 0 markdown cells, executed, no errors)
-- **Full report:** `REPORT.md`
-## Results (verified, test set n=63, seed 42)
-These numbers were produced by running the code.
-| Model | Accuracy | Precision (macro / CKD) | Recall (macro / CKD) | F1 (macro / CKD) | ROC-AUC |
+# Chronic Kidney Disease Prediction from Routine Lab Results
+
+Predict chronic kidney disease from 24 routine clinical and lab fields (400 patients, 62.5% CKD) — with missingness kept as signal and repeated cross-validation as the headline, not a single 80-patient test split.
+
+## Results
+
+### Repeated cross-validation — the headline (5-fold × 3 repeats = 15 folds, training data only)
+
+| Model | CV accuracy | CV std | CV ROC-AUC | CV F1 |
+|---|---|---|---|---|
+| Logistic Regression | 0.9979 | 0.0053 | 1.0000 | 0.9983 |
+| Random Forest | 0.9917 | 0.0097 | 0.9999 | 0.9934 |
+| XGBoost | 0.9896 | 0.0123 | 0.9993 | 0.9917 |
+| kNN (k=5) | 0.9573 | 0.0270 | 0.9916 | 0.9651 |
+
+### Single test split (n = 80) — one draw, not the headline
+
+| Model | Accuracy | Precision | Recall (CKD) | F1 | ROC-AUC |
 |---|---|---|---|---|---|
-| k-NN (k=3) | 0.9048 | 0.9091 / 1.0000 | 0.9167 / 0.8333 | 0.9045 / 0.9091 | 0.9552 |
-| Logistic Regression | **0.9683** | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9650 |
-| Decision Tree | **0.9683** | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9722 |
-| Bagging (100 trees) | **0.9683** | 0.9655 / 1.0000 | 0.9722 / 0.9444 | 0.9679 / 0.9714 | 0.9691 |
-5-fold CV accuracy (n=314): k-NN 0.9395, Logistic Regression 0.9682, Decision
-Tree 0.9650, Bagging 0.9714. Strongest feature: haemoglobin, then specific
-gravity.
-**Read the 97% with care:** it is 61/63 patients on one split. Across split
-outlier step deletes 86 of the 250 CKD patients before training. The CV
-scores above are the honest estimate, not any single split.
-![Target balance](outputs/figures/eda05_target_balance.png)
-![Ranked correlation with CKD](outputs/figures/eda25_feature_target_corr.png)
-![Confusion matrices](outputs/figures/confusion_matrices.png)
-![ROC curves](outputs/figures/roc_curves.png)
-![Seed sensitivity](outputs/figures/seed_sensitivity.png)
-## What's inside
-- `ckd-prediction-97.ipynb` — clean notebook: 61 code cells only (0 markdown cells), 30 EDA code cells (EDA 1–EDA 30),
-source cleaning pipeline, 4 models + bagging sweep, validation (CV, confusion matrices, ROC, seed sensitivity, feature importance, learning curve)
-- `data/kidney_disease.csv` — dataset (400 rows)
-- `outputs/figures/` — 29 PNG charts
-- `outputs/tables/` — 19 CSV tables (model comparison, CV, classification report, seed sensitivity, dataset summary, …)
-## How to run
-```bash
-cd 09-ckd-prediction-97
-~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-ckd-prediction-97.ipynb \
---output ckd-prediction-97.ipynb \
---ExecutePreprocessor.timeout=900
-```
-Runs in about 15–20 minutes on this VM and regenerates `outputs/figures/` and
-`outputs/tables/`. If the run fails with `Disk quota exceeded`, wait for
-parallel downloads to finish and run (see `REPORT.md` §9).
+| XGBoost | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| Random Forest | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| kNN (k=5) | 0.9375 | 1.0000 | 0.9000 | 0.9474 | 0.9973 |
+| Logistic Regression | 0.9750 | 1.0000 | 0.9600 | 0.9796 | 0.9673 |
+
+- The test 1.0000 is **never quoted alone**: one patient is 1.25 accuracy points, and the same model scores 0.9875 on two of five different splits (range 0.9875–1.0000).
+- Train–test gaps: logistic regression +0.0250, kNN +0.0344, Random Forest 0.0000, XGBoost 0.0000.
+- Haemoglobin is the top feature (Random Forest 0.158, XGBoost 0.295), followed by packed cell volume and serum creatinine.
+- Final live demo in the notebook: **3/3 CORRECT** on three held-out test patients.
+
+## Data
+
+Classic UCI kidney-disease file `kidney_disease.csv`: 400 patients, 250 CKD / 150 not CKD, 0 exact duplicates. 24 of 25 columns have missing values — and the gaps are signal, not noise: red-blood-cell count missing in 57% of CKD vs 6% of non-CKD patients. Three engineered features (BUN/creatinine ratio, anaemia flag, abnormal-lab count) plus 25 missing-indicator columns give 52 model features. CKD rate by abnormal-lab count: 0.183 at count 1 → 1.000 at counts 3, 4 and 5.
+
+![Lab distributions by target](figures/lab-distributions.png)
+
+![Confusion matrix — XGBoost (one 80-patient split)](figures/confusion-matrix-titled.png)
+
+![XGBoost feature importance (top 10)](figures/feature-importance-xgb.png)
+
+## Files
+
+- `09-ckd-github.ipynb` — the full analysis, 34 code cells, executed with stored outputs (0 errors). Loads the local CSV, engineers the clinical features and missing indicators, runs repeated CV, checks the split lottery, ablates the indicators, and evaluates.
+- `REPORT.md` — the complete report: gap, innovation, methodology, dataset, results, validation, prediction demo, future plan, references, and rerun notes.
+- `figures/` — the notebook's own plot outputs: lab distributions, confusion matrix, and feature importance for Random Forest and XGBoost.
+
+## Rerunning
+
+Python 3.12.3 with NumPy, pandas, Matplotlib, Seaborn, scikit-learn and XGBoost. Place `kidney_disease.csv` in the same folder as the notebook and run it top to bottom — it regenerates `results_summary.csv`. All random seeds are fixed (`random_state=42`), so a rerun gives the same numbers.
